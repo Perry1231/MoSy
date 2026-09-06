@@ -3,6 +3,8 @@
 
 **MoSy** is a high-performance, ultra-low latency Edge AI motion control framework designed for quadrupedal robots. It bridges the gap between real-time body motion capture telemetry from the **HS-1 suit** (ESP32-C3 + BNO055 IMU sensors) and physical quadruped robot actuation via a 16-channel PCA9685 I2C servo controller running a strict 50 Hz control loop.
 
+Adapted for ESP32C3 memory!
+
 ---
 
 ## Key Features
