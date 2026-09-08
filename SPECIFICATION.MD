@@ -36,3 +36,37 @@
 ### `pca9685_driver.py` (I2C Servo Controller)
 * **Hardware Mode:** Sends 12-bit PWM register values ($0 \dots 4095$) over I2C (`0x40`) to PCA9685.
 * **Dry-Run Mode:** Catches missing I2C interface faults and bypasses physical writes, allowing headless simulation.
+
+
+
+
+
+
+
+
+
+
+---
+
+### MoSy: Core Motion Control System Overview
+
+**MoSy (Motion Synthesis Engine)** acts as the central intelligence and primary control system for the entire hardware-software pipeline. Rather than executing logic directly on the robot, all neural policy inference, telemetry translation, and kinematic calculations are offloaded to MoSy running on the host machine.
+
+```text
+  ┌─────────────────────────┐         ┌─────────────────────────────────┐         ┌─────────────────────────┐
+  │  HS-1 Suit (ESP32-C3)   │  UART   │      MoSy Engine (Host PC)     │   I2C   │    PCA9685 Driver Board │
+  │                         ├────────►│                                 ├────────►│                         │
+  │  "The Eyes"             │  JSON   │  "The Brain"                    │   PWM   │  "The Actuators"        │
+  │  Streams orientation    │         │  Runs 50 Hz AI Policy Loop      │         │  Drives 8x Servos       │
+  └─────────────────────────┘         └─────────────────────────────────┘         └─────────────────────────┘
+
+```
+
+#### Key Responsibilities
+
+* **Central Control Dispatcher:** Functions as the operational hub, executing a tight 50 Hz ($20\text{ ms}$) loop that synchronizes telemetry input with hardware actuation.
+* **Telemetry Interpreter:** Ingests raw orientation payloads (`shoulder`, `forearm`, `hand`) sent from the HS-1 suit and normalizes them into a 112-dimensional state vector tensor `[1, 112]`.
+* **Neural Policy Engine:** Processes the state vector through a compiled ONNX reinforcement learning policy (`<0.1 ms` execution latency) to compute optimal joint action values `[1, 8]`.
+* **Kinematic Actuation Command:** Translates abstract action values into calibrated microsecond PWM pulse durations ($500\,\mu\text{s} \dots 2500\,\mu\text{s}$) based on `config/joints.json` and dispatches raw 12-bit register commands directly to the PCA9685 servo driver via I2C.
+
+---
