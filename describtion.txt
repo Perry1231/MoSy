@@ -1,0 +1,45 @@
+    ========================================================================
+MOSY SYSTEM OVERVIEW & DATA FLOW
+========================================================================
+
+1. SENSORS & DATA MAPPING (HS-1 Suit -> BNO055Mapper)
+   - Motion sensors on the arm (shoulder, forearm, hand) measure orientation 
+     angles (pitch, yaw, roll).
+   - BNO055Mapper reads these values, divides them by 180 to normalize them 
+     into a [-1.0, 1.0] range, and packs them into a 112-number state vector 
+     with shape [1, 112].
+   - Currently, the first 9 slots hold the live arm angles, while the 
+     remaining 103 slots are zero-padded for future sensors/features.
+
+2. AI POLICY MODEL (mosy_policy.onnx)
+   - Trained in Google Colab and saved locally to: models/mosy_policy.onnx
+   - Input:  [1, 112] float32 state vector from the sensors.
+   - Output: [1, 8] float32 action vector (one target value per motor, 
+     bounded between -1.0 and 1.0).
+
+3. MOTOR TRANSLATION (ServoMapper -> PCA9685)
+   - ServoMapper converts the model's normalized actions [-1.0, 1.0] into 
+     safe joint angles around a 90° center (default range: 90° ± 45°, i.e., 
+     45° to 135°).
+   - Those angles are then converted into PWM pulse widths (500us - 2500us) 
+     for the PCA9685 servo driver board.
+
+4. MAIN CONTROL LOOP (main.py at 50 Hz)
+   - Runs every 20 ms (50 times per second) in a continuous cycle:
+     [1] Read UART packet from ESP32-C3
+     [2] Format angles into a [1, 112] vector (BNO055Mapper)
+     [3] Run ONNX inference to get [1, 8] actions (MoSyInferenceEngine)
+     [4] Convert actions to angles and PWM signals (ServoMapper)
+     [5] Send PWM commands to the servos (PCA9685Driver)
+
+========================================================================
+KEY IMPLEMENTATION NOTES
+========================================================================
+- Google Colab is used ONLY for training and exporting `mosy_policy.onnx`.
+- Local `MoSy` only needs the exported `models/mosy_policy.onnx` file to run.
+- Shape Check: Because ONNX dynamic batch axes may appear as strings 
+  (e.g., ['batch', 112]), validate the feature dimension (shape[1] == 112) 
+  rather than comparing the entire shape tuple directly.
+- Normalization Match: Any scaling applied in BNO055Mapper (e.g., dividing 
+  angles by 180.0) must match the preprocessing used during Colab training.
+========================================================================

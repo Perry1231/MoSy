@@ -1,0 +1,65 @@
+========================================================================
+MOSY & HS-1 PROJECT ROADMAP
+========================================================================
+
+PHASE 1: PC-BASED PROTOTYPING & VERIFICATION (CURRENT)
+Goal: Establish a stable 50 Hz end-to-end control loop on the PC before 
+moving hardware into the robot body.
+
+  [1] Model Placement & Code Alignment
+      - Save exported `mosy_policy.onnx` into `models/mosy_policy.onnx`.
+      - Update `MoSyInferenceEngine.predict()` to validate feature dimension 
+        (`shape[1] == 112`) safely against dynamic batch axes.
+      - Ensure `ServoMapper` exposes `actions_to_pwm()` and outputs a clean 
+        8-element array for `PCA9685Driver`.
+
+  [2] Safe Dry-Run Testing (No Load)
+      - Run `main.py` at 50 Hz (20 ms cycle) with simulated or live HS-1 
+        packets without mechanical load on the servos.
+      - Verify loop timing (`elapsed < 20 ms`), zero shape/type errors, and 
+        safe PWM outputs centered around 1500 us (90 deg).
+
+  [3] Real Dataset Integration (HS-1 Suit -> Colab)
+      - Record real motion sessions from the HS-1 suit (BNO055 sensors).
+      - Align dataset preprocessing with `BNO055Mapper` (angle scaling 
+        [-1.0, 1.0] and 112-dim state layout).
+      - Retrain `MoSyPolicyNet` in Google Colab on real recordings and 
+        export the updated `mosy_policy.onnx`.
+
+------------------------------------------------------------------------
+
+PHASE 2: PERFORMANCE TUNING & FREQUENCY SCALING
+Goal: Improve responsiveness and smoothness once 50 Hz is rock-solid.
+
+  [4] Telemetry Bottleneck Optimization
+      - Increase UART baud rate on ESP32-C3 (e.g., from 115200 to 921600) 
+        or switch from verbose JSON to compact packets so fresh frames 
+        arrive faster.
+      - Measure actual per-cycle execution time in `main.py`.
+
+  [5] Optional Frequency Upgrade (50 Hz -> 120 Hz)
+      - Only after confirming cycle execution stays well below 8.33 ms 
+        and servos/I2C handle faster updates cleanly, test higher loop rates.
+
+------------------------------------------------------------------------
+
+PHASE 3: ON-ROBOT AUTONOMOUS DEPLOYMENT
+Goal: Remove PC dependency and run the brain directly inside the robot.
+
+  [6] Target Hardware Selection & Migration
+      - Option A (Recommended - SBC like Raspberry Pi / Jetson / Orange Pi):
+        Copy the working Python `MoSy` codebase + `mosy_policy.onnx` onto 
+        the onboard computer, connect ESP32-C3 and PCA9685 directly, and 
+        isolate servo power from logic power.
+      - Option B (Pure Microcontroller - ESP32 C/C++):
+        Port the validated inference and mapping logic to C/C++ only after 
+        the policy behavior is fully proven on PC.
+
+  [7] Field Testing & Safety Limits
+      - Verify onboard power stability under full servo load.
+      - Keep strict angle/PWM clipping and emergency stop checks active.
+========================================================================
+
+
+1-Logic commands calculated on PC
+2-Logic commands calculated on robot (on C++)
