@@ -14,8 +14,11 @@ class MoSyInferenceEngine:
         Executes inference on a [1, 112] observation vector.
         Returns an [1, 8] motor action array.
         """
-        if observation.shape != tuple(self.input_shape):
-            raise ValueError(f"Invalid observation shape: {observation.shape}. Expected: {self.input_shape}")
+        expected_dim = self.input_shape[1] if isinstance(self.input_shape[1], int) else 112
+        if observation.ndim != 2 or observation.shape[1] != expected_dim:
+            raise ValueError(
+        f"Invalid observation shape: {observation.shape}. Expected: (batch, {expected_dim})"
+    )
             
         outputs = self.session.run([self.output_name], {self.input_name: observation.astype(np.float32)})
         return outputs[0]

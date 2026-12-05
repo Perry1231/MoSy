@@ -56,6 +56,10 @@ def main():
     finally:
         telemetry_reader.close()
         logging.info("MoSy shutdown complete.")
+        
+def actions_to_pwm(self, actions: np.ndarray, motion_range: float = 45.0) -> np.ndarray:
+    angles = self.actions_to_degrees(actions, motion_range=motion_range)
+    return self.degrees_to_pwm(angles)
 
 if __name__ == "__main__":
     main()
