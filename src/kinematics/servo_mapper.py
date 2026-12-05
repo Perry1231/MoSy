@@ -30,3 +30,7 @@ class ServoMapper:
         """
         pwm_values = self.min_pwm + (angles / 180.0) * (self.max_pwm - self.min_pwm)
         return np.round(pwm_values).astype(int)
+
+    def actions_to_pwm(self, actions: np.ndarray, motion_range: float = 45.0) -> np.ndarray:
+        angles = self.actions_to_degrees(actions, motion_range=motion_range)
+        return self.degrees_to_pwm(angles)

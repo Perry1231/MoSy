@@ -16,9 +16,7 @@ class MoSyInferenceEngine:
         """
         expected_dim = self.input_shape[1] if isinstance(self.input_shape[1], int) else 112
         if observation.ndim != 2 or observation.shape[1] != expected_dim:
-            raise ValueError(
-        f"Invalid observation shape: {observation.shape}. Expected: (batch, {expected_dim})"
-    )
-            
+            raise ValueError(f"Invalid observation shape: {observation.shape}. Expected: (batch, {expected_dim})")
+
         outputs = self.session.run([self.output_name], {self.input_name: observation.astype(np.float32)})
         return outputs[0]

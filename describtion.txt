@@ -43,3 +43,22 @@ KEY IMPLEMENTATION NOTES
 - Normalization Match: Any scaling applied in BNO055Mapper (e.g., dividing 
   angles by 180.0) must match the preprocessing used during Colab training.
 ========================================================================
+
+
+
+
+------------------------------------------------------------------------
+SERVO MAPPER METHODS (ACTION -> DEGREES -> PWM)
+------------------------------------------------------------------------
+- actions_to_degrees(actions):
+  Converts normalized AI outputs [-1.0, 1.0] into safe joint angles 
+  around a 90° center (e.g., 90° ± 45° -> 45° to 135°).
+
+- degrees_to_pwm(angles):
+  Converts joint angles (0°–180°) into PWM pulse widths in microseconds 
+  (500us–2500us) understood by the PCA9685 servo driver.
+
+- actions_to_pwm(actions):
+  Shortcut wrapper that runs both steps in sequence:
+  Action [-1..1] -> Angle [deg] -> PWM [us].
+------------------------------------------------------------------------
