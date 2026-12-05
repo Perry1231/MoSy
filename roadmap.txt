@@ -61,5 +61,8 @@ Goal: Remove PC dependency and run the brain directly inside the robot.
 ========================================================================
 
 
+
+========================================================================
+Short describtion of future implementation
 1-Logic commands calculated on PC
 2-Logic commands calculated on robot (on C++)
